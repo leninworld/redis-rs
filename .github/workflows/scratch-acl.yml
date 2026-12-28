@@ -1,0 +1,31 @@
+name: scratch-acl
+on:
+  push:
+    branches: [scratch-acl-username-url]
+jobs:
+  acl:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        db: [{org: redis, name: redis, v: 6.2.24}, {org: redis, name: redis, v: 7.4.11}, {org: valkey-io, name: valkey, v: 8.1.10}]
+        fix: [with, without]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/install-db
+        with: {db-org: "${{ matrix.db.org }}", db-name: "${{ matrix.db.name }}", db-version: "${{ matrix.db.v }}"}
+      - uses: taiki-e/install-action@v2
+        with: {tool: nextest}
+      - if: matrix.fix == 'without'
+        run: sed -i 's/(!username.is_empty()).then(|| "".into())/{ let _ = username; None }/' redis/src/connection.rs && git diff --stat
+      - run: |
+          rc=0
+          run() { cargo nextest run --locked -p redis --all-features --profile $1 --test test_acl -E 'test(username_only_url)' || rc=1; }
+          export RUSTFLAGS=
+          REDISRS_SERVER_TYPE=tcp run tcp
+          REDISRS_SERVER_TYPE=tcp PROTOCOL=RESP3 run tcp
+          REDISRS_SERVER_TYPE=tcp+tls run tcp_tls
+          REDISRS_SERVER_TYPE=unix run unix
+          REDISRS_SERVER_TYPE=unix PROTOCOL=RESP3 run unix
+          if [ "${{ matrix.fix }}" = without ]; then [ $rc = 1 ]; else exit $rc; fi
