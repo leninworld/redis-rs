@@ -384,6 +384,7 @@ pub struct GeoSearchOptions {
 
 impl GeoSearchOptions {
     /// Limit the results to the first `n` matching items in the requested order.
+    /// The server rejects a limit of 0.
     /// This replaces any previous limit, including one set by [`Self::limit_any`].
     pub fn limit(mut self, n: usize) -> Self {
         self.count = Some((n, false));
@@ -392,6 +393,7 @@ impl GeoSearchOptions {
 
     /// Stop searching once `n` matching items have been found.
     /// The returned items may omit closer matches, even when sorted.
+    /// The server rejects a limit of 0.
     /// This replaces any previous limit.
     pub fn limit_any(mut self, n: usize) -> Self {
         self.count = Some((n, true));

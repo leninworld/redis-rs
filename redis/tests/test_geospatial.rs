@@ -7,12 +7,15 @@ use redis::geo::{
     RadiusSearchResult, Unit,
 };
 use redis::{RedisResult, TypedCommands};
-use redis_test::{REDIS_CE_7_0, TestContext, run_test_if_version_supported};
+use redis_test::{TestContext, run_test_if_version_supported};
 
 mod support;
 
 #[cfg(feature = "aio")]
 use support::{RuntimeType, block_on_all};
+
+/// The first version with `GEOSEARCH`.
+const GEOSEARCH_VERSION: (&str, (u32, u32, u32)) = ("redis", (6, 2, 0));
 
 const PALERMO: (&str, &str, &str) = ("13.361389", "38.115556", "Palermo");
 const CATANIA: (&str, &str, &str) = ("15.087269", "37.502669", "Catania");
@@ -260,7 +263,7 @@ fn test_georadius_by_member() {
 
 #[test]
 fn test_geo_search_shapes() {
-    let ctx = run_test_if_version_supported!(REDIS_CE_7_0);
+    let ctx = run_test_if_version_supported!(GEOSEARCH_VERSION);
     let mut con = ctx.connection();
     assert_eq!(con.geo_add("my_gis", &[PALERMO, CATANIA]), Ok(2));
 
@@ -286,7 +289,7 @@ fn test_geo_search_shapes() {
 
 #[test]
 fn test_geo_search_options() {
-    let ctx = run_test_if_version_supported!(REDIS_CE_7_0);
+    let ctx = run_test_if_version_supported!(GEOSEARCH_VERSION);
     let mut con = ctx.connection();
     assert_eq!(con.geo_add("my_gis", &[PALERMO, CATANIA]), Ok(2));
 
@@ -335,7 +338,7 @@ fn test_geo_search_options() {
 
 #[test]
 fn test_geo_search_from_member() {
-    let ctx = run_test_if_version_supported!(REDIS_CE_7_0);
+    let ctx = run_test_if_version_supported!(GEOSEARCH_VERSION);
     let mut con = ctx.connection();
     assert_eq!(con.geo_add("my_gis", &[PALERMO, CATANIA, AGRIGENTO]), Ok(3));
 
@@ -359,7 +362,7 @@ fn test_geo_search_from_member() {
 async fn test_geo_search_async() {
     use redis::AsyncTypedCommands;
 
-    let ctx = run_test_if_version_supported!(REDIS_CE_7_0);
+    let ctx = run_test_if_version_supported!(GEOSEARCH_VERSION);
     let mut con = ctx.async_connection().await.unwrap();
     assert_eq!(con.geo_add("my_gis", &[PALERMO, CATANIA]).await, Ok(2));
 
