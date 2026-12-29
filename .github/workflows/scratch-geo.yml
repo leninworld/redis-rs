@@ -18,9 +18,6 @@ jobs:
         with: {db-org: "${{ matrix.db.org }}", db-name: "${{ matrix.db.name }}", db-version: "${{ matrix.db.v }}"}
       - uses: taiki-e/install-action@v2
         with: {tool: nextest}
-      # Redis 6.2 has GEOSEARCH, but the tests are gated on 7.0: lower the gate for this run only.
-      - if: matrix.db.v == '6.2.24'
-        run: sed -i 's/(REDIS_CE_7_0)/(REDIS_CE_6_0)/; s/REDIS_CE_7_0, TestContext/REDIS_CE_6_0, TestContext/' redis/tests/test_geospatial.rs && git diff --stat
       - run: |
           rc=0
           run() { cargo nextest run --locked -p redis --all-features --profile $1 --test test_geospatial --no-capture || rc=1; }
